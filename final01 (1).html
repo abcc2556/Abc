@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth" id="html-root">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepPulse AI — Student Academic & Syllabus Readiness Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+    input[type="range"].prep-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    .dark input[type="range"].prep-slider { background: #334155; }
+    input[type="range"].prep-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4f46e5;
+      cursor: pointer;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(79, 70, 229, 0.35);
+      transition: transform 0.12s ease;
+    }
+    .dark input[type="range"].prep-slider::-webkit-slider-thumb { border-color: #1e293b; background: #6366f1; }
+    input[type="range"].prep-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-950 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3 min-h-[64px]">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i class="fa-solid fa-wave-square text-base"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg tracking-tight truncate">PrepPulse AI</h1>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                Academic & Homework Hub
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Syllabus Mastery, Subject Folders & YouTube Prep</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <!-- Theme Toggle Button -->
+          <button onclick="toggleDarkMode()" title="Toggle Dark/Light Mode" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition cursor-pointer">
+            <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+          </button>
+
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+            <i class="fa-solid fa-user-graduate text-indigo-600 dark:text-indigo-400 text-xs"></i>
+            <label for="student-switcher" class="sr-only">Select Student Profile</label>
+            <select id="student-switcher" onchange="switchStudent(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer pr-1"></select>
+          </div>
+          <button onclick="openAddStudentModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Add Student</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Interactive Student Profile & Focus Timer Banner -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Profile Card with Avatar Photo -->
+      <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <!-- Clickable Avatar / Photo -->
+          <div onclick="openEditStudentModal()" title="Click to change profile photo or details" class="relative group w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-indigo-100 dark:bg-indigo-950 border-2 border-indigo-200 dark:border-indigo-800 shrink-0 cursor-pointer flex items-center justify-center">
+            <img id="banner-avatar-img" src="" alt="Profile Photo" class="w-full h-full object-cover hidden" />
+            <span id="banner-avatar-initials" class="text-xl sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">AS</span>
+            <div class="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold">
+              <i class="fa-solid fa-camera"></i>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="banner-student-name" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white truncate">Ananya Sharma</h2>
+              <span id="banner-student-stream" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                Class XII • Science
+              </span>
+              <span id="banner-days-left" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                -- days to exam
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <span>Exam: <strong id="banner-target-date" class="text-slate-700 dark:text-slate-200">--</strong></span>
+              <span>•</span>
+              <span>Goal: <strong id="banner-goal" class="text-slate-700 dark:text-slate-200">--</strong></span>
+              <span>•</span>
+              <span>Target: <strong id="banner-study-hours" class="text-slate-700 dark:text-slate-200">-- hrs/day</strong></span>
+            </div>
+            <p id="banner-bio" class="text-xs text-slate-500 dark:text-slate-400 italic truncate"></p>
+          </div>
+        </div>
+
+        <div class="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+          <button onclick="openEditStudentModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold transition cursor-pointer">
+            <i class="fa-solid fa-user-pen"></i> Edit Profile & Photo
+          </button>
+          <button onclick="deleteCurrentStudent()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs font-semibold transition cursor-pointer">
+            <i class="fa-solid fa-trash-can"></i> Remove
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Live Study Session Timer -->
+      <div class="lg:col-span-4 bg-gradient-to-br from-indigo-600 to-violet-700 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-100 flex items-center gap-1.5">
+            <i class="fa-solid fa-stopwatch"></i> Live Study Focus Timer
+          </span>
+          <span id="logged-today-badge" class="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-mono font-semibold">
+            Logged: 0.0h
+          </span>
+        </div>
+        <div class="my-2 flex items-baseline justify-between">
+          <div id="focus-timer-display" class="text-3xl sm:text-4xl font-mono font-extrabold tracking-tight">25:00</div>
+          <div class="flex gap-1">
+            <button onclick="setTimerPreset(25)" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[11px] font-semibold cursor-pointer">25m</button>
+            <button onclick="setTimerPreset(50)" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[11px] font-semibold cursor-pointer">50m</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="timer-toggle-btn" onclick="toggleFocusTimer()" class="flex-1 py-1.5 px-3 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-play"></i> <span>Start Focus</span>
+          </button>
+          <button onclick="logCompletedStudyBlock()" title="Log 30 mins to daily progress" class="py-1.5 px-3 rounded-xl bg-indigo-900/50 hover:bg-indigo-900/75 text-white text-xs font-semibold transition cursor-pointer">
+            +30m Log
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Workspace View Navigation Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200 dark:border-slate-800">
+      <button onclick="setActiveDashboardTab('all')" id="nav-tab-all" class="dash-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-indigo-600 text-white">
+        <i class="fa-solid fa-border-all mr-1.5"></i> Complete Dashboard
+      </button>
+      <button onclick="setActiveDashboardTab('folders')" id="nav-tab-folders" class="dash-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i class="fa-solid fa-folder-open text-amber-500 mr-1.5"></i> Subject Folders & Homework
+      </button>
+      <button onclick="setActiveDashboardTab('syllabus')" id="nav-tab-syllabus" class="dash-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i class="fa-brands fa-youtube text-red-500 mr-1.5"></i> Syllabus & YouTube Hub
+      </button>
+      <button onclick="setActiveDashboardTab('marks')" id="nav-tab-marks" class="dash-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i class="fa-solid fa-chart-line text-emerald-500 mr-1.5"></i> Marks & Analytics
+      </button>
+    </nav>
+
+    <!-- Top Summary KPI Cards -->
+    <section id="sec-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span>Overall Marks Avg</span>
+          <i class="fa-solid fa-award text-indigo-600 dark:text-indigo-400 text-sm"></i>
+        </div>
+        <p id="kpi-marks-avg" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-2">--%</p>
+        <p id="kpi-marks-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Across 0 tests</p>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span>Syllabus Completed</span>
+          <i class="fa-solid fa-book-open-reader text-emerald-600 dark:text-emerald-400 text-sm"></i>
+        </div>
+        <p id="kpi-syllabus-avg" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-2">--%</p>
+        <p id="kpi-syllabus-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Mean across subjects</p>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span>Pending Homework</span>
+          <i class="fa-solid fa-folder-tree text-amber-500 text-sm"></i>
+        </div>
+        <p id="kpi-homework-count" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-2">0</p>
+        <p id="kpi-homework-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tasks across subject folders</p>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <span>Readiness Index</span>
+          <i class="fa-solid fa-gauge-high text-violet-600 dark:text-violet-400 text-sm"></i>
+        </div>
+        <p id="kpi-readiness-score" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-2">--/100</p>
+        <p id="kpi-pace-status" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Required pace</p>
+      </div>
+    </section>
+
+    <!-- NEW: Subject Files & Homework Vault (With Individual Subject Folder Tabs) -->
+    <section id="sec-subject-folders" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-folder-open"></i> Organized Digital Binder
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Subject Files & Homework Folders</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Select a subject tab below to open its folder, store homework assignments, attach study notes/links, or upload local files.</p>
+        </div>
+      </div>
+
+      <!-- Subject Folder Tabs Bar -->
+      <div id="folder-subject-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+      <!-- Active Subject Folder Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <!-- Add Item to Subject Folder Form -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-sm">
+            <i class="fa-solid fa-folder-plus"></i>
+            <span id="folder-form-heading">Add to Subject Folder</span>
+          </div>
+          <form onsubmit="handleAddFolderItem(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Item Type</label>
+              <select id="folder-item-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium focus:outline-none focus:border-indigo-600">
+                <option value="Homework">Homework Assignment</option>
+                <option value="Study Note">Revision Note / Summary</option>
+                <option value="File / Link">Reference File / Drive Link</option>
+                <option value="Worksheet">Practice Worksheet / PYQ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Title / Description</label>
+              <input id="folder-item-title" type="text" required placeholder="e.g., Chapter 4 Numericals Worksheet" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs sm:text-sm focus:outline-none focus:border-indigo-600" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Due Date (Optional)</label>
+                <input id="folder-item-due" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs focus:outline-none focus:border-indigo-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Attach File / Link</label>
+                <input id="folder-item-link" type="text" placeholder="URL or File Note..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs focus:outline-none focus:border-indigo-600" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Quick Note / Content</label>
+              <textarea id="folder-item-notes" rows="2" placeholder="Write key formulas, homework instructions, or reminders..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs focus:outline-none focus:border-indigo-600"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Save to Folder
+            </button>
+          </form>
+        </div>
+
+        <!-- Folder Contents List -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="active-folder-title" class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-folder text-amber-500"></i> <span>Subject Folder</span>
+            </h3>
+            <span id="active-folder-stats" class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">0 items</span>
+          </div>
+          <div id="active-folder-items" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subject Syllabus, Chapters & YouTube Finder -->
+    <section id="sec-syllabus-hub" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Syllabus, Topics & YouTube Video Hub</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Subject Chapters & YouTube Finder</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Add specific chapters, track topic completion, and click YouTube to search video tutorials instantly.</p>
+        </div>
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+          <i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Auto-saved
+        </span>
+      </div>
+      <div id="subject-progress-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Recommendation Engine & Test Entry Form -->
+    <div id="sec-marks-analytics" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Readiness Engine -->
+        <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                <i class="fa-solid fa-brain"></i> Diagnostic & Recommendation Engine
+              </span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">Where Do You Stand Right Now?</h2>
+            </div>
+            <span id="standing-badge" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border">Evaluating...</span>
+          </div>
+
+          <div id="standing-diagnosis-box" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 id="standing-headline" class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Analyzing trajectory...</h3>
+              <span id="standing-archetype" class="text-xs font-mono font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/80 px-2.5 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800">--</span>
+            </div>
+            <p id="standing-explanation" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-2">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-slate-600 dark:text-slate-400">Syllabus Completion</span>
+                <span id="meter-syl-val" class="font-mono text-emerald-700 dark:text-emerald-400">--%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="meter-syl-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 space-y-2">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-slate-600 dark:text-slate-400">Test Performance & Confidence</span>
+                <span id="meter-perf-val" class="font-mono text-indigo-700 dark:text-indigo-400">--%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="meter-perf-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-list-check text-indigo-600 dark:text-indigo-400"></i> Actionable Next Steps
+            </h3>
+            <div id="recommendation-list" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- Log Test Marks Form -->
+        <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Scorebook Entry</span>
+              <h2 id="mark-form-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Log Test / Exam Marks</h2>
+            </div>
+            <button id="cancel-edit-mark-btn" type="button" onclick="cancelEditMark()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 cursor-pointer">Cancel</button>
+          </div>
+
+          <form id="mark-form" onsubmit="handleMarkSubmit(event)" class="space-y-3.5">
+            <input type="hidden" id="editing-mark-id" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="mark-subject" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Subject</label>
+                <select id="mark-subject" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:outline-none focus:border-indigo-600"></select>
+              </div>
+              <div>
+                <label for="mark-type" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Exam Type</label>
+                <select id="mark-type" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:outline-none focus:border-indigo-600">
+                  <option value="Unit Test">Unit Test</option>
+                  <option value="Pre-Board">Pre-Board</option>
+                  <option value="Mock Test">Mock Test</option>
+                  <option value="Practical / Internal">Practical / Internal</option>
+                  <option value="Periodic Assessment">Periodic Assessment</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="mark-title" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Test Title</label>
+                <input id="mark-title" type="text" required placeholder="e.g., Pre-Board 1" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-indigo-600" />
+              </div>
+              <div>
+                <label for="mark-date" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date</label>
+                <input id="mark-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-indigo-600" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label for="mark-obtained" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Scored</label>
+                <input id="mark-obtained" type="number" step="0.5" min="0" required placeholder="68" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-mono focus:outline-none focus:border-indigo-600" />
+              </div>
+              <div>
+                <label for="mark-max" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Max</label>
+                <input id="mark-max" type="number" step="0.5" min="1" required value="80" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-mono focus:outline-none focus:border-indigo-600" />
+              </div>
+              <div>
+                <label for="mark-coverage" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Syllabus Tested %</label>
+                <input id="mark-coverage" type="number" min="1" max="100" required value="50" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-mono focus:outline-none focus:border-indigo-600" />
+              </div>
+            </div>
+            <button id="mark-submit-btn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-plus-circle"></i>
+              <span>Save Test Result</span>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Test Marks Ledger & Sparkline Chart -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xs space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Unified Test Ledger</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Test & Exam Marks History</h2>
+            <p id="ledger-summary-line" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Filter by subject or inspect trajectory.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label for="filter-subject" class="text-xs font-bold text-slate-600 dark:text-slate-400">Filter:</label>
+            <select id="filter-subject" onchange="renderMarksLedger()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-600 cursor-pointer"></select>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/80 p-3 sm:p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <i class="fa-solid fa-chart-line text-indigo-600 dark:text-indigo-400 mr-1"></i> Score Percentage Trajectory
+            </span>
+            <span id="chart-avg-badge" class="text-xs font-mono font-bold text-indigo-700 dark:text-indigo-300">--</span>
+          </div>
+          <svg id="marks-trend-svg" viewBox="0 0 700 130" class="w-full h-28 sm:h-32 overflow-visible"></svg>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <th class="p-3 font-bold">Date</th>
+                <th class="p-3 font-bold">Subject</th>
+                <th class="p-3 font-bold">Test / Exam</th>
+                <th class="p-3 font-bold">Type</th>
+                <th class="p-3 font-bold">Score</th>
+                <th class="p-3 font-bold">%</th>
+                <th class="p-3 font-bold">Syllabus Tested</th>
+                <th class="p-3 font-bold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="marks-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 dark:text-slate-400">
+      PrepPulse AI &bull; Student Academic, Homework & Syllabus Readiness Tracker &bull; Local Storage Secured
+    </div>
+  </footer>
+
+  <!-- Modal: Add / Edit Student Profile & Photo -->
+  <div id="student-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-2xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-6">
+      <div class="px-5 py-4 bg-slate-900 dark:bg-slate-950 text-white flex items-center justify-between border-b border-slate-800">
+        <h3 id="student-modal-title" class="font-bold text-base sm:text-lg">Add Student Profile</h3>
+        <button onclick="closeStudentModal()" class="p-2 rounded-xl text-slate-300 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="student-form" onsubmit="handleStudentFormSubmit(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="student-modal-mode" value="add" />
+        <input type="hidden" id="stu-photo-data" value="" />
+
+        <!-- Profile Photo Upload Preview -->
+        <div class="flex items-center gap-4 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+          <div class="w-16 h-16 rounded-2xl overflow-hidden bg-indigo-100 dark:bg-indigo-950 border border-indigo-300 dark:border-indigo-700 flex items-center justify-center shrink-0">
+            <img id="modal-avatar-preview" src="" alt="Preview" class="w-full h-full object-cover hidden" />
+            <i id="modal-avatar-icon" class="fa-solid fa-user text-indigo-500 text-xl"></i>
+          </div>
+          <div class="space-y-1 flex-1">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">Profile Photo</label>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer transition">
+                <i class="fa-solid fa-upload mr-1"></i> Upload Photo
+                <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearModalPhoto()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer">Remove</button>
+            </div>
+            <p class="text-[11px] text-slate-400">JPG, PNG or WebP (stored locally in your browser)</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="stu-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Student Name</label>
+          <input id="stu-name" type="text" required placeholder="e.g., Kabir Malhotra" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-indigo-600" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="stu-stream" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Stream / Grade</label>
+            <select id="stu-stream" onchange="handleStreamChangeInModal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:outline-none focus:border-indigo-600">
+              <option value="Class XII • Science">Class XII • Science</option>
+              <option value="Class XII • Commerce">Class XII • Commerce</option>
+              <option value="Class XII • Humanities">Class XII • Humanities</option>
+              <option value="Custom Stream">Custom Stream</option>
+            </select>
+          </div>
+          <div>
+            <label for="stu-exam-date" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target Exam Date</label>
+            <input id="stu-exam-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-indigo-600" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="stu-goal" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Target University / Goal</label>
+            <input id="stu-goal" type="text" placeholder="e.g., IIT Delhi / AIIMS / SRCC" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-indigo-600" />
+          </div>
+          <div>
+            <label for="stu-study-hours" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Daily Study Target (Hours)</label>
+            <input id="stu-study-hours" type="number" min="1" max="16" value="5" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-mono focus:outline-none focus:border-indigo-600" />
+          </div>
+        </div>
+        <div>
+          <label for="stu-bio" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Personal Motto / Study Bio</label>
+          <input id="stu-bio" type="text" placeholder="e.g., Consistent 1% improvement every single day!" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-indigo-600" />
+        </div>
+        
+        <!-- Customisable Subjects Section in Modal -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Subjects & Initial Syllabus</label>
+            <button type="button" onclick="addSubjectRowInModal()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"><i class="fa-solid fa-plus mr-1"></i> Add Custom Subject</button>
+          </div>
+          <div id="stu-subject-inputs" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeStudentModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "preppulse_ai_student_tracker_v4";
+    const STREAM_SUBJECTS = {
+      "Class XII • Science": [
+        { name: "Artificial Intelligence", topics: ["Neural Networks", "Python Libraries", "Computer Vision", "Natural Language Processing"] },
+        { name: "Mathematics", topics: ["Relations & Functions", "Calculus", "Vectors & 3D", "Probability"] },
+        { name: "Physics", topics: ["Electrostatics", "Current Electricity", "Optics", "Modern Physics"] },
+        { name: "Chemistry", topics: ["Solutions", "Electrochemistry", "Organic Chemistry", "Coordination Compounds"] },
+        { name: "English Core", topics: ["Reading Comprehension", "Creative Writing", "Flamingo Literature", "Vistas Literature"] }
+      ],
+      "Class XII • Commerce": [
+        { name: "Artificial Intelligence", topics: ["Neural Networks", "Python Libraries", "Data Analytics", "AI Ethics"] },
+        { name: "Accountancy", topics: ["Partnership Accounts", "Company Accounts", "Financial Statement Analysis", "Cash Flow Statement"] },
+        { name: "Business Studies", topics: ["Nature of Management", "Principles of Management", "Financial Management", "Marketing Management"] },
+        { name: "Economics", topics: ["National Income Accounting", "Money & Banking", "Government Budget", "Indian Economic Development"] },
+        { name: "English Core", topics: ["Reading Comprehension", "Creative Writing", "Flamingo Literature", "Vistas Literature"] }
+      ],
+      "Class XII • Humanities": [
+        { name: "Artificial Intelligence", topics: ["Neural Networks", "Python Libraries", "Data Storytelling", "AI Ethics"] },
+        { name: "Political Science", topics: ["Cold War Era", "End of Bipolarity", "Contemporary Centres of Power", "International Organizations"] },
+        { name: "History", topics: ["Harappan Civilization", "Mahabharata & Early States", "Bhakti-Sufi Tradition", "Colonialism & Countryside"] },
+        { name: "Economics", topics: ["Microeconomics Basics", "Macroeconomics", "National Income", "Indian Economy"] },
+        { name: "English Core", topics: ["Reading Comprehension", "Creative Writing", "Flamingo Literature", "Vistas Literature"] }
+      ],
+      "Custom Stream": [
+        { name: "General Subject 1", topics: ["Introduction & Basics", "Core Concepts"] },
+        { name: "General Subject 2", topics: ["Introduction & Basics", "Core Concepts"] }
+      ]
+    };
+
+    function getFutureDateISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split("T")[0];
+    }
+    function getPastDateISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return d.toISOString().split("T")[0];
+    }
+
+    function createSeedData() {
+      return {
+        activeStudentId: "stu_ananya",
+        activeFolderSubject: "Artificial Intelligence",
+        activeDashTab: "all",
+        darkMode: true,
+        students: [
+          {
+            id: "stu_ananya",
+            name: "Ananya Sharma",
+            stream: "Class XII • Science",
+            targetExamDate: getFutureDateISO(58),
+            targetGoal: "IIT Delhi / B.Tech AI",
+            studyHours: 6,
+            loggedHoursToday: 2.5,
+            bio: "Aiming for 96%+ in Boards & top rank in JEE!",
+            photoData: "",
+            subjects: [
+              {
+                name: "Artificial Intelligence",
+                syllabusPct: 75,
+                confidence: 4,
+                chapters: [
+                  { title: "Neural Networks", completed: true },
+                  { title: "Python Libraries", completed: true },
+                  { title: "Computer Vision Basics", completed: true },
+                  { title: "Natural Language Processing", completed: false }
+                ],
+                folderItems: [
+                  { id: "f1", type: "Homework", title: "Python Pandas DataFrame Assignment", dueDate: getFutureDateISO(3), link: "", notes: "Complete Q1 to Q10 from lab manual.", completed: false },
+                  { id: "f2", type: "Study Note", title: "Neural Network Activation Functions Cheatsheet", dueDate: "", link: "https://drive.google.com", notes: "ReLU, Sigmoid, and Softmax formulas.", completed: true }
+                ]
+              },
+              {
+                name: "Mathematics",
+                syllabusPct: 50,
+                confidence: 3,
+                chapters: [
+                  { title: "Relations & Functions", completed: true },
+                  { title: "Calculus & Integrals", completed: true },
+                  { title: "Vectors & 3D Geometry", completed: false },
+                  { title: "Probability Distribution", completed: false }
+                ],
+                folderItems: [
+                  { id: "f3", type: "Worksheet", title: "Definite Integrals PYQ Set", dueDate: getFutureDateISO(5), link: "", notes: "Solve last 5 years board questions.", completed: false }
+                ]
+              },
+              {
+                name: "Physics",
+                syllabusPct: 50,
+                confidence: 4,
+                chapters: [
+                  { title: "Electrostatics", completed: true },
+                  { title: "Current Electricity", completed: true },
+                  { title: "Wave Optics", completed: false },
+                  { title: "Dual Nature of Radiation", completed: false }
+                ],
+                folderItems: []
+              },
+              {
+                name: "Chemistry",
+                syllabusPct: 75,
+                confidence: 3,
+                chapters: [
+                  { title: "Solutions & Colligative Properties", completed: true },
+                  { title: "Electrochemistry", completed: true },
+                  { title: "Coordination Compounds", completed: true },
+                  { title: "Aldehydes, Ketones & Acids", completed: false }
+                ],
+                folderItems: []
+              },
+              {
+                name: "English Core",
+                syllabusPct: 100,
+                confidence: 4,
+                chapters: [
+                  { title: "Reading Comprehension", completed: true },
+                  { title: "Advanced Writing Skills", completed: true },
+                  { title: "Flamingo Prose & Poetry", completed: true },
+                  { title: "Vistas Supplementary Reader", completed: true }
+                ],
+                folderItems: []
+              }
+            ],
+            marks: [
+              { id: "m1", subject: "Artificial Intelligence", title: "Unit Test 1: Data Science", type: "Unit Test", obtained: 46, max: 50, coveragePct: 40, date: getPastDateISO(42) },
+              { id: "m2", subject: "Physics", title: "Periodic Test 2", type: "Unit Test", obtained: 33, max: 40, coveragePct: 35, date: getPastDateISO(31) },
+              { id: "m3", subject: "Mathematics", title: "Mid-Term Calculus", type: "Periodic Assessment", obtained: 66, max: 80, coveragePct: 45, date: getPastDateISO(20) }
+            ]
+          }
+        ]
+      };
+    }
+
+    let appState = loadAppState();
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) return parsed;
+        }
+      } catch (e) {}
+      const seed = createSeedData();
+      saveAppState(seed);
+      return seed;
+    }
+
+    function saveAppState(state = appState) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getActiveStudent() {
+      return appState.students.find(s => s.id === appState.activeStudentId) || appState.students[0];
+    }
+
+    function showToast(msg, tone = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const styles = {
+        info: "bg-slate-900 dark:bg-slate-800 border-slate-700 text-white",
+        success: "bg-emerald-950 border-emerald-700 text-emerald-50",
+        warn: "bg-amber-950 border-amber-700 text-amber-50"
+      };
+      el.className = `${styles[tone] || styles.info} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-opacity duration-300`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function toggleDarkMode() {
+      appState.darkMode = !appState.darkMode;
+      saveAppState();
+      applyTheme();
+      renderMarksLedger();
+    }
+
+    function applyTheme() {
+      const root = document.getElementById("html-root");
+      const icon = document.getElementById("theme-icon");
+      if (appState.darkMode) {
+        root.classList.add("dark");
+        icon.className = "fa-solid fa-sun text-sm";
+      } else {
+        root.classList.remove("dark");
+        icon.className = "fa-solid fa-moon text-sm";
+      }
+    }
+
+    /* Focus Timer Logic */
+    let timerInterval = null;
+    let timerSecondsLeft = 25 * 60;
+    let timerRunning = false;
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(timerSecondsLeft / 60).toString().padStart(2, '0');
+      const secs = (timerSecondsLeft % 60).toString().padStart(2, '0');
+      document.getElementById("focus-timer-display").textContent = `${mins}:${secs}`;
+    }
+
+    function setTimerPreset(minutes) {
+      if (timerRunning) toggleFocusTimer();
+      timerSecondsLeft = minutes * 60;
+      updateTimerDisplay();
+    }
+
+    function toggleFocusTimer() {
+      const btn = document.getElementById("timer-toggle-btn");
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        btn.innerHTML = `<i class="fa-solid fa-play"></i> <span>Resume</span>`;
+      } else {
+        timerRunning = true;
+        btn.innerHTML = `<i class="fa-solid fa-pause"></i> <span>Pause</span>`;
+        timerInterval = setInterval(() => {
+          if (timerSecondsLeft > 0) {
+            timerSecondsLeft--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            btn.innerHTML = `<i class="fa-solid fa-play"></i> <span>Start Focus</span>`;
+            showToast("Focus session complete! Great job!", "success");
+          }
+        }, 1000);
+      }
+    }
+
+    function logCompletedStudyBlock() {
+      const stu = getActiveStudent();
+      stu.loggedHoursToday = (stu.loggedHoursToday || 0) + 0.5;
+      saveAppState();
+      document.getElementById("logged-today-badge").textContent = `Logged: ${stu.loggedHoursToday.toFixed(1)}h`;
+      showToast("Added 30 mins to today's study log!", "success");
+    }
+
+    /* Dashboard Interactive View Filtering */
+    function setActiveDashboardTab(tab) {
+      appState.activeDashTab = tab;
+      saveAppState();
+
+      document.querySelectorAll(".dash-tab").forEach(btn => {
+        btn.className = "dash-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800";
+      });
+      const activeBtn = document.getElementById(`nav-tab-${tab}`);
+      if (activeBtn) {
+        activeBtn.className = "dash-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-indigo-600 text-white";
+      }
+
+      const secFolders = document.getElementById("sec-subject-folders");
+      const secSyllabus = document.getElementById("sec-syllabus-hub");
+      const secMarks = document.getElementById("sec-marks-analytics");
+
+      secFolders.classList.toggle("hidden", tab !== "all" && tab !== "folders");
+      secSyllabus.classList.toggle("hidden", tab !== "all" && tab !== "syllabus");
+      secMarks.classList.toggle("hidden", tab !== "all" && tab !== "marks");
+    }
+
+    function getDaysRemaining(dateStr) {
+      if (!dateStr) return 45;
+      const today = new Date(); today.setHours(0,0,0,0);
+      const target = new Date(dateStr + "T00:00:00");
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return "--";
+      const d = new Date(dateStr + "T00:00:00");
+      return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function switchStudent(id) {
+      appState.activeStudentId = id;
+      const stu = getActiveStudent();
+      if (stu.subjects.length > 0) {
+        appState.activeFolderSubject = stu.subjects[0].name;
+      }
+      saveAppState();
+      cancelEditMark();
+      renderAll();
+      showToast(`Switched profile to ${stu.name}`);
+    }
+
+    /* Profile Modal & Photo Upload */
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        // Resize image via canvas to keep localStorage fast & lightweight
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const MAX_SIZE = 220;
+          let width = img.width;
+          let height = img.height;
+          if (width > height) {
+            if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
+          } else {
+            if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          
+          document.getElementById("stu-photo-data").value = dataUrl;
+          const preview = document.getElementById("modal-avatar-preview");
+          const icon = document.getElementById("modal-avatar-icon");
+          preview.src = dataUrl;
+          preview.classList.remove("hidden");
+          icon.classList.add("hidden");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearModalPhoto() {
+      document.getElementById("stu-photo-data").value = "";
+      const preview = document.getElementById("modal-avatar-preview");
+      const icon = document.getElementById("modal-avatar-icon");
+      preview.src = "";
+      preview.classList.add("hidden");
+      icon.classList.remove("hidden");
+    }
+
+    function openAddStudentModal() {
+      document.getElementById("student-modal-mode").value = "add";
+      document.getElementById("student-modal-title").textContent = "Add Student Profile";
+      document.getElementById("stu-name").value = "";
+      document.getElementById("stu-exam-date").value = getFutureDateISO(60);
+      document.getElementById("stu-goal").value = "";
+      document.getElementById("stu-study-hours").value = "5";
+      document.getElementById("stu-bio").value = "";
+      document.getElementById("stu-stream").value = "Class XII • Science";
+      clearModalPhoto();
+      handleStreamChangeInModal();
+      document.getElementById("student-modal").classList.remove("hidden");
+    }
+
+    function openEditStudentModal() {
+      const s = getActiveStudent();
+      document.getElementById("student-modal-mode").value = "edit";
+      document.getElementById("student-modal-title").textContent = `Edit Profile — ${s.name}`;
+      document.getElementById("stu-name").value = s.name;
+      document.getElementById("stu-stream").value = STREAM_SUBJECTS[s.stream] ? s.stream : "Custom Stream";
+      document.getElementById("stu-exam-date").value = s.targetExamDate;
+      document.getElementById("stu-goal").value = s.targetGoal || "";
+      document.getElementById("stu-study-hours").value = s.studyHours || 5;
+      document.getElementById("stu-bio").value = s.bio || "";
+      
+      // Load Photo if available
+      const preview = document.getElementById("modal-avatar-preview");
+      const icon = document.getElementById("modal-avatar-icon");
+      document.getElementById("stu-photo-data").value = s.photoData || "";
+      if (s.photoData) {
+        preview.src = s.photoData;
+        preview.classList.remove("hidden");
+        icon.classList.add("hidden");
+      } else {
+        preview.classList.add("hidden");
+        icon.classList.remove("hidden");
+      }
+
+      const container = document.getElementById("stu-subject-inputs");
+      container.innerHTML = s.subjects.map((sub) => `
+        <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-xl border border-slate-200 dark:border-slate-700 subject-row">
+          <input type="text" value="${sub.name}" placeholder="Subject Name" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold sub-name-input" />
+          <div class="flex items-center gap-1 shrink-0">
+            <input type="number" min="0" max="100" value="${sub.syllabusPct}" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-mono text-right bg-white dark:bg-slate-900 sub-syl-input" />
+            <span class="text-xs text-slate-500">%</span>
+          </div>
+          <button type="button" onclick="this.closest('.subject-row').remove()" class="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `).join("");
+
+      document.getElementById("student-modal").classList.remove("hidden");
+    }
+
+    function closeStudentModal() { document.getElementById("student-modal").classList.add("hidden"); }
+
+    function handleStreamChangeInModal() {
+      const stream = document.getElementById("stu-stream").value;
+      const subTemplates = STREAM_SUBJECTS[stream] || STREAM_SUBJECTS["Class XII • Science"];
+      renderSubjectRowsInModal(subTemplates.map(s => ({ name: s.name, pct: 40 })));
+    }
+
+    function renderSubjectRowsInModal(subjectsList) {
+      const container = document.getElementById("stu-subject-inputs");
+      container.innerHTML = subjectsList.map((sub) => `
+        <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-xl border border-slate-200 dark:border-slate-700 subject-row">
+          <input type="text" value="${sub.name}" placeholder="Subject Name" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold sub-name-input" />
+          <div class="flex items-center gap-1 shrink-0">
+            <input type="number" min="0" max="100" value="${sub.pct}" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-mono text-right bg-white dark:bg-slate-900 sub-syl-input" />
+            <span class="text-xs text-slate-500">%</span>
+          </div>
+          <button type="button" onclick="this.closest('.subject-row').remove()" class="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `).join("");
+    }
+
+    function addSubjectRowInModal() {
+      const container = document.getElementById("stu-subject-inputs");
+      const div = document.createElement("div");
+      div.className = "flex items-center gap-2 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-xl border border-slate-200 dark:border-slate-700 subject-row";
+      div.innerHTML = `
+        <input type="text" value="" placeholder="New Subject Name" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold sub-name-input" />
+        <div class="flex items-center gap-1 shrink-0">
+          <input type="number" min="0" max="100" value="30" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-mono text-right bg-white dark:bg-slate-900 sub-syl-input" />
+          <span class="text-xs text-slate-500">%</span>
+        </div>
+        <button type="button" onclick="this.closest('.subject-row').remove()" class="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      `;
+      container.appendChild(div);
+    }
+
+    function handleStudentFormSubmit(e) {
+      e.preventDefault();
+      const mode = document.getElementById("student-modal-mode").value;
+      const name = document.getElementById("stu-name").value.trim();
+      const stream = document.getElementById("stu-stream").value;
+      const targetExamDate = document.getElementById("stu-exam-date").value;
+      const targetGoal = document.getElementById("stu-goal").value.trim();
+      const studyHours = parseFloat(document.getElementById("stu-study-hours").value) || 5;
+      const bio = document.getElementById("stu-bio").value.trim();
+      const photoData = document.getElementById("stu-photo-data").value;
+      if (!name) return;
+
+      const nameInputs = document.querySelectorAll(".sub-name-input");
+      const sylInputs = document.querySelectorAll(".sub-syl-input");
+      const customSubjects = [];
+      
+      nameInputs.forEach((inp, idx) => {
+        const subName = inp.value.trim();
+        const subPct = Math.max(0, Math.min(100, parseInt(sylInputs[idx]?.value, 10) || 0));
+        if (subName) customSubjects.push({ name: subName, pct: subPct });
+      });
+
+      if (customSubjects.length === 0) {
+        showToast("Please add at least one subject.", "warn");
+        return;
+      }
+
+      if (mode === "add") {
+        const templateMap = STREAM_SUBJECTS[stream] || STREAM_SUBJECTS["Class XII • Science"];
+        const subObjs = customSubjects.map(cs => {
+          const foundTpl = templateMap.find(t => t.name.toLowerCase() === cs.name.toLowerCase());
+          const chapters = foundTpl ? foundTpl.topics.map(t => ({ title: t, completed: false })) : [
+            { title: "Fundamentals & Introduction", completed: cs.pct >= 50 },
+            { title: "Advanced Problem Solving", completed: cs.pct >= 90 }
+          ];
+          return {
+            name: cs.name,
+            syllabusPct: cs.pct,
+            confidence: 3,
+            chapters: chapters,
+            folderItems: []
+          };
+        });
+
+        const newId = "stu_" + Date.now();
+        appState.students.push({ id: newId, name, stream, targetExamDate, targetGoal, studyHours, bio, photoData, loggedHoursToday: 0, subjects: subObjs, marks: [] });
+        appState.activeStudentId = newId;
+        appState.activeFolderSubject = subObjs[0].name;
+        saveAppState();
+        closeStudentModal();
+        renderAll();
+        showToast(`Created profile for ${name}`, "success");
+      } else {
+        const s = getActiveStudent();
+        s.name = name;
+        s.stream = stream;
+        s.targetExamDate = targetExamDate;
+        s.targetGoal = targetGoal;
+        s.studyHours = studyHours;
+        s.bio = bio;
+        s.photoData = photoData;
+
+        const existingMap = new Map(s.subjects.map(sub => [sub.name, sub]));
+        s.subjects = customSubjects.map(cs => {
+          if (existingMap.has(cs.name)) {
+            const old = existingMap.get(cs.name);
+            old.syllabusPct = cs.pct;
+            return old;
+          } else {
+            return {
+              name: cs.name,
+              syllabusPct: cs.pct,
+              confidence: 3,
+              chapters: [
+                { title: "Introduction & Basics", completed: cs.pct >= 50 },
+                { title: "Advanced Applications", completed: cs.pct >= 90 }
+              ],
+              folderItems: []
+            };
+          }
+        });
+
+        if (!s.subjects.some(sub => sub.name === appState.activeFolderSubject)) {
+          appState.activeFolderSubject = s.subjects[0].name;
+        }
+
+        saveAppState();
+        closeStudentModal();
+        renderAll();
+        showToast(`Updated profile for ${name}`, "success");
+      }
+    }
+
+    function deleteCurrentStudent() {
+      if (appState.students.length <= 1) { showToast("Keep at least one profile active.", "warn"); return; }
+      const curr = getActiveStudent();
+      appState.students = appState.students.filter(s => s.id !== curr.id);
+      appState.activeStudentId = appState.students[0].id;
+      appState.activeFolderSubject = appState.students[0].subjects[0]?.name || "";
+      saveAppState();
+      renderAll();
+      showToast(`Removed profile: ${curr.name}`);
+    }
+
+    /* Subject Folders & Homework Vault Logic */
+    function selectFolderSubject(subName) {
+      appState.activeFolderSubject = subName;
+      saveAppState();
+      renderSubjectFolders();
+    }
+
+    function handleAddFolderItem(e) {
+      e.preventDefault();
+      const stu = getActiveStudent();
+      const sub = stu.subjects.find(s => s.name === appState.activeFolderSubject) || stu.subjects[0];
+      if (!sub) return;
+      if (!sub.folderItems) sub.folderItems = [];
+
+      const type = document.getElementById("folder-item-type").value;
+      const title = document.getElementById("folder-item-title").value.trim();
+      const dueDate = document.getElementById("folder-item-due").value;
+      const link = document.getElementById("folder-item-link").value.trim();
+      const notes = document.getElementById("folder-item-notes").value.trim();
+
+      if (!title) return;
+
+      sub.folderItems.unshift({
+        id: "f_" + Date.now(),
+        type,
+        title,
+        dueDate,
+        link,
+        notes,
+        completed: false
+      });
+
+      document.getElementById("folder-item-title").value = "";
+      document.getElementById("folder-item-due").value = "";
+      document.getElementById("folder-item-link").value = "";
+      document.getElementById("folder-item-notes").value = "";
+
+      saveAppState();
+      renderSubjectFolders();
+      renderMetricsAndEngineOnly();
+      showToast(`Saved to ${sub.name} folder!`, "success");
+    }
+
+    function toggleFolderItemDone(itemId) {
+      const stu = getActiveStudent();
+      const sub = stu.subjects.find(s => s.name === appState.activeFolderSubject);
+      if (!sub || !sub.folderItems) return;
+      const item = sub.folderItems.find(i => i.id === itemId);
+      if (item) {
+        item.completed = !item.completed;
+        saveAppState();
+        renderSubjectFolders();
+        renderMetricsAndEngineOnly();
+      }
+    }
+
+    function deleteFolderItem(itemId) {
+      const stu = getActiveStudent();
+      const sub = stu.subjects.find(s => s.name === appState.activeFolderSubject);
+      if (!sub || !sub.folderItems) return;
+      sub.folderItems = sub.folderItems.filter(i => i.id !== itemId);
+      saveAppState();
+      renderSubjectFolders();
+      renderMetricsAndEngineOnly();
+      showToast("Removed item from folder.");
+    }
+
+    function renderSubjectFolders() {
+      const stu = getActiveStudent();
+      if (!stu.subjects.length) return;
+      if (!stu.subjects.some(s => s.name === appState.activeFolderSubject)) {
+        appState.activeFolderSubject = stu.subjects[0].name;
+      }
+
+      const tabsContainer = document.getElementById("folder-subject-tabs");
+      tabsContainer.innerHTML = stu.subjects.map(sub => {
+        const isActive = sub.name === appState.activeFolderSubject;
+        const count = (sub.folderItems || []).length;
+        return `
+          <button onclick="selectFolderSubject('${sub.name.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer border ${isActive ? 'bg-amber-500 text-white border-amber-500 shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'}">
+            <i class="fa-solid ${isActive ? 'fa-folder-open' : 'fa-folder'}"></i>
+            <span>${sub.name}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${count}</span>
+          </button>
+        `;
+      }).join("");
+
+      const activeSub = stu.subjects.find(s => s.name === appState.activeFolderSubject) || stu.subjects[0];
+      const items = activeSub.folderItems || [];
+
+      document.getElementById("folder-form-heading").textContent = `Add to ${activeSub.name} Folder`;
+      document.getElementById("active-folder-title").innerHTML = `<i class="fa-solid fa-folder-open text-amber-500"></i> <span>${activeSub.name} — Homework & Files</span>`;
+      document.getElementById("active-folder-stats").textContent = `${items.length} file(s)/task(s)`;
+
+      const listEl = document.getElementById("active-folder-items");
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-xs sm:text-sm">
+            <i class="fa-regular fa-folder-open text-2xl mb-2 block text-amber-500/70"></i>
+            The <strong>${activeSub.name}</strong> folder is empty. Add homework, worksheets, or revision notes on the left!
+          </div>
+        `;
+        return;
+      }
+
+      const typeBadgeStyles = {
+        "Homework": "bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+        "Study Note": "bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800",
+        "File / Link": "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+        "Worksheet": "bg-violet-100 dark:bg-violet-950/70 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800"
+      };
+
+      listEl.innerHTML = items.map(item => {
+        const isUrl = item.link && (item.link.startsWith("http://") || item.link.startsWith("https://"));
+        return `
+          <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3 transition ${item.completed ? 'opacity-65' : ''}">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <input type="checkbox" ${item.completed ? 'checked' : ''} onchange="toggleFolderItemDone('${item.id}')" class="mt-1 rounded text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer" />
+              <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${typeBadgeStyles[item.type] || typeBadgeStyles['Homework']}">${item.type}</span>
+                  <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white ${item.completed ? 'line-through text-slate-400' : ''}">${item.title}</h4>
+                  ${item.dueDate ? `<span class="text-[11px] font-mono text-rose-600 dark:text-rose-400"><i class="fa-regular fa-calendar mr-1"></i>Due: ${formatShortDate(item.dueDate)}</span>` : ''}
+                </div>
+                ${item.notes ? `<p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${item.notes}</p>` : ''}
+                ${item.link ? (isUrl
+                  ? `<a href="${item.link}" target="_blank" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Open Attached Resource</a>`
+                  : `<span class="inline-flex items-center gap-1 text-xs font-mono text-slate-500 dark:text-slate-400"><i class="fa-solid fa-paperclip"></i> ${item.link}</span>`) : ''}
+              </div>
+            </div>
+            <button onclick="deleteFolderItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition shrink-0 cursor-pointer"><i class="fa-solid fa-trash-can text-xs"></i></button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* Test Marks Handlers */
+    function handleMarkSubmit(e) {
+      e.preventDefault();
+      const s = getActiveStudent();
+      const editId = document.getElementById("editing-mark-id").value;
+      const subject = document.getElementById("mark-subject").value;
+      const type = document.getElementById("mark-type").value;
+      const title = document.getElementById("mark-title").value.trim();
+      const date = document.getElementById("mark-date").value;
+      const obtained = parseFloat(document.getElementById("mark-obtained").value);
+      const max = parseFloat(document.getElementById("mark-max").value);
+      const coveragePct = Math.max(1, Math.min(100, parseInt(document.getElementById("mark-coverage").value, 10) || 50));
+
+      if (obtained > max) { showToast("Scored marks cannot exceed max marks.", "warn"); return; }
+
+      if (editId) {
+        const idx = s.marks.findIndex(m => m.id === editId);
+        if (idx !== -1) s.marks[idx] = { id: editId, subject, type, title, date, obtained, max, coveragePct };
+        showToast("Updated test entry!", "success");
+      } else {
+        s.marks.push({ id: "m_" + Date.now(), subject, type, title, date, obtained, max, coveragePct });
+        showToast(`Logged test in ${subject}`, "success");
+      }
+      saveAppState();
+      cancelEditMark();
+      renderAll();
+    }
+
+    function startEditMark(id) {
+      const s = getActiveStudent();
+      const m = s.marks.find(item => item.id === id);
+      if (!m) return;
+      document.getElementById("editing-mark-id").value = m.id;
+      document.getElementById("mark-subject").value = m.subject;
+      document.getElementById("mark-type").value = m.type;
+      document.getElementById("mark-title").value = m.title;
+      document.getElementById("mark-date").value = m.date;
+      document.getElementById("mark-obtained").value = m.obtained;
+      document.getElementById("mark-max").value = m.max;
+      document.getElementById("mark-coverage").value = m.coveragePct;
+      document.getElementById("mark-form-title").textContent = "Edit Test Mark";
+      document.getElementById("cancel-edit-mark-btn").classList.remove("hidden");
+      document.getElementById("mark-form").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function cancelEditMark() {
+      document.getElementById("editing-mark-id").value = "";
+      document.getElementById("mark-title").value = "";
+      document.getElementById("mark-obtained").value = "";
+      document.getElementById("mark-date").value = new Date().toISOString().split("T")[0];
+      document.getElementById("mark-form-title").textContent = "Log Test / Exam Marks";
+      document.getElementById("cancel-edit-mark-btn").classList.add("hidden");
+    }
+
+    function deleteMark(id) {
+      const s = getActiveStudent();
+      s.marks = s.marks.filter(m => m.id !== id);
+      if (document.getElementById("editing-mark-id").value === id) cancelEditMark();
+      saveAppState();
+      renderAll();
+      showToast("Deleted test entry.");
+    }
+
+    function updateSubjectSyllabus(idx, val) {
+      const s = getActiveStudent();
+      s.subjects[idx].syllabusPct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      saveAppState();
+      renderMetricsAndEngineOnly();
+      const span = document.getElementById(`sub-syl-label-${idx}`);
+      if (span) span.textContent = `${s.subjects[idx].syllabusPct}%`;
+    }
+
+    function updateSubjectConfidence(idx, conf) {
+      const s = getActiveStudent();
+      s.subjects[idx].confidence = parseInt(conf, 10);
+      saveAppState();
+      renderSubjectCards();
+      renderMetricsAndEngineOnly();
+    }
+
+    function toggleChapter(subIdx, chIdx) {
+      const s = getActiveStudent();
+      const sub = s.subjects[subIdx];
+      if (!sub.chapters) sub.chapters = [];
+      sub.chapters[chIdx].completed = !sub.chapters[chIdx].completed;
+      
+      const totalCh = sub.chapters.length;
+      if (totalCh > 0) {
+        const completedCount = sub.chapters.filter(c => c.completed).length;
+        sub.syllabusPct = Math.round((completedCount / totalCh) * 100);
+      }
+      saveAppState();
+      renderSubjectCards();
+      renderMetricsAndEngineOnly();
+    }
+
+    function addChapter(subIdx) {
+      const input = document.getElementById(`new-ch-input-${subIdx}`);
+      const title = input.value.trim();
+      if (!title) return;
+      const s = getActiveStudent();
+      const sub = s.subjects[subIdx];
+      if (!sub.chapters) sub.chapters = [];
+      sub.chapters.push({ title, completed: false });
+      input.value = "";
+      
+      const completedCount = sub.chapters.filter(c => c.completed).length;
+      sub.syllabusPct = Math.round((completedCount / sub.chapters.length) * 100);
+      saveAppState();
+      renderSubjectCards();
+      renderMetricsAndEngineOnly();
+      showToast(`Added chapter to ${sub.name}`);
+    }
+
+    function deleteChapter(subIdx, chIdx) {
+      const s = getActiveStudent();
+      const sub = s.subjects[subIdx];
+      sub.chapters.splice(chIdx, 1);
+      if (sub.chapters.length > 0) {
+        const completedCount = sub.chapters.filter(c => c.completed).length;
+        sub.syllabusPct = Math.round((completedCount / sub.chapters.length) * 100);
+      } else {
+        sub.syllabusPct = 0;
+      }
+      saveAppState();
+      renderSubjectCards();
+      renderMetricsAndEngineOnly();
+      showToast("Removed chapter");
+    }
+
+    function computeDiagnostics(stu) {
+      const daysLeft = getDaysRemaining(stu.targetExamDate);
+      const avgSyl = stu.subjects.length ? stu.subjects.reduce((a, b) => a + b.syllabusPct, 0) / stu.subjects.length : 0;
+      const avgConf = stu.subjects.length ? stu.subjects.reduce((a, b) => a + (b.confidence || 3), 0) / stu.subjects.length : 3;
+      const confPct = ((avgConf - 1) / 4) * 100;
+
+      let pendingHw = 0;
+      stu.subjects.forEach(s => {
+        (s.folderItems || []).forEach(item => {
+          if (!item.completed) pendingHw++;
+        });
+      });
+
+      let marksAvg = null, weightedMarks = null;
+      if (stu.marks.length > 0) {
+        const sorted = [...stu.marks].sort((a,b) => a.date.localeCompare(b.date));
+        marksAvg = sorted.reduce((a,b) => a + (b.obtained/b.max)*100, 0) / sorted.length;
+        let wSum = 0, scoreSum = 0;
+        sorted.forEach((m, idx) => {
+          const w = (1 + (idx / Math.max(1, sorted.length - 1)) * 0.5) * (0.75 + (m.coveragePct/100)*0.5);
+          wSum += w;
+          scoreSum += ((m.obtained/m.max)*100) * w;
+        });
+        weightedMarks = scoreSum / wSum;
+      }
+
+      const readiness = Math.round(Math.max(0, Math.min(100, (weightedMarks !== null ? weightedMarks : 55) * 0.45 + avgSyl * 0.35 + confPct * 0.20)));
+      const requiredPace = Math.max(0, 100 - avgSyl) / Math.max(1, daysLeft);
+
+      let standing = {
+        label: "On Track & Steady",
+        archetype: "BALANCED PROGRESS",
+        badgeClass: "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60",
+        headline: "Your syllabus and test trajectory are moving in healthy alignment.",
+        explanation: "Keep maintaining steady daily completion and weekly practice tests."
+      };
+
+      if (stu.marks.length === 0) {
+        standing = {
+          label: "Baseline Needed",
+          archetype: "NO TESTS LOGGED",
+          badgeClass: "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60",
+          headline: "Syllabus is tracking, but no test scores are logged yet.",
+          explanation: "Log at least 2 test results to enable AI performance calibration."
+        };
+      } else if (weightedMarks !== null && weightedMarks >= 75 && avgSyl < 70) {
+        standing = {
+          label: "Syllabus-Lagging Despite Good Marks",
+          archetype: "HIGH ACCURACY • UNFINISHED SYLLABUS",
+          badgeClass: "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60",
+          headline: `Strong test scores (${weightedMarks.toFixed(1)}%), but syllabus (${avgSyl.toFixed(0)}%) is lagging.`,
+          explanation: "Focus on closing untouched chapters before final exams."
+        };
+      }
+
+      return { daysLeft, avgSyl, confPct, marksAvg, weightedMarks, readiness, requiredPace, standing, pendingHw };
+    }
+
+    function renderAll() {
+      applyTheme();
+      const stu = getActiveStudent();
+      document.getElementById("student-switcher").innerHTML = appState.students.map(s => `
+        <option value="${s.id}" ${s.id === stu.id ? "selected" : ""}>${s.name}</option>
+      `).join("");
+
+      const markSubSelect = document.getElementById("mark-subject");
+      const curSub = markSubSelect.value;
+      markSubSelect.innerHTML = stu.subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+      if (stu.subjects.some(s => s.name === curSub)) markSubSelect.value = curSub;
+
+      const filterSub = document.getElementById("filter-subject");
+      const curFilter = filterSub.value;
+      filterSub.innerHTML = `<option value="ALL">All Subjects (${stu.subjects.length})</option>` +
+        stu.subjects.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+      if (curFilter === "ALL" || stu.subjects.some(s => s.name === curFilter)) filterSub.value = curFilter || "ALL";
+
+      // Avatar & Profile Banner
+      const avatarImg = document.getElementById("banner-avatar-img");
+      const avatarInitials = document.getElementById("banner-avatar-initials");
+      if (stu.photoData) {
+        avatarImg.src = stu.photoData;
+        avatarImg.classList.remove("hidden");
+        avatarInitials.classList.add("hidden");
+      } else {
+        avatarImg.classList.add("hidden");
+        avatarInitials.classList.remove("hidden");
+        const parts = stu.name.trim().split(" ");
+        avatarInitials.textContent = (parts[0]?.[0] || "S") + (parts[1]?.[0] || "");
+      }
+
+      document.getElementById("banner-student-name").textContent = stu.name;
+      document.getElementById("banner-student-stream").textContent = stu.stream;
+      document.getElementById("banner-target-date").textContent = formatShortDate(stu.targetExamDate);
+      document.getElementById("banner-goal").textContent = stu.targetGoal || "General Board Prep";
+      document.getElementById("banner-study-hours").textContent = `${stu.studyHours || 5} hrs/day`;
+      document.getElementById("banner-bio").textContent = stu.bio ? `"${stu.bio}"` : "";
+      document.getElementById("logged-today-badge").textContent = `Logged: ${(stu.loggedHoursToday || 0).toFixed(1)}h`;
+
+      const days = getDaysRemaining(stu.targetExamDate);
+      document.getElementById("banner-days-left").textContent = `${days} days to exam`;
+
+      setActiveDashboardTab(appState.activeDashTab || "all");
+      renderSubjectFolders();
+      renderSubjectCards();
+      renderMetricsAndEngineOnly();
+      renderMarksLedger();
+    }
+
+    function renderSubjectCards() {
+      const stu = getActiveStudent();
+      const grid = document.getElementById("subject-progress-grid");
+      const confMap = { 1: "Very Low", 2: "Low", 3: "Moderate", 4: "Good", 5: "High" };
+
+      grid.innerHTML = stu.subjects.map((sub, idx) => {
+        const tests = stu.marks.filter(m => m.subject === sub.name);
+        const avg = tests.length ? (tests.reduce((a,b) => a + (b.obtained/b.max)*100, 0)/tests.length).toFixed(1) + "%" : "No tests";
+        const conf = sub.confidence || 3;
+        const chapters = sub.chapters || [];
+
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 hover:bg-white dark:hover:bg-slate-900 transition space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">${sub.name}</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Test Avg: <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">${avg}</span></p>
+              </div>
+              <span id="sub-syl-label-${idx}" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-mono text-xs font-bold">${sub.syllabusPct}%</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                <span>Overall Syllabus Completion</span>
+              </div>
+              <input type="range" min="0" max="100" value="${sub.syllabusPct}" oninput="updateSubjectSyllabus(${idx}, this.value)" class="w-full prep-slider" />
+            </div>
+
+            <!-- Chapters & YouTube Section -->
+            <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Chapters & Topics</span>
+                <span class="text-[11px] text-slate-400">${chapters.filter(c => c.completed).length}/${chapters.length} done</span>
+              </div>
+              
+              <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                ${chapters.length === 0 ? '<p class="text-xs text-slate-400 italic">No chapters added yet.</p>' : chapters.map((ch, cIdx) => `
+                  <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+                    <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
+                      <input type="checkbox" ${ch.completed ? 'checked' : ''} onchange="toggleChapter(${idx}, ${cIdx})" class="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5 cursor-pointer" />
+                      <span class="truncate ${ch.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-200'}">${ch.title}</span>
+                    </label>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(sub.name + ' ' + ch.title + ' revision tutorial')}" target="_blank" title="Search YouTube" class="p-1 rounded bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 transition">
+                        <i class="fa-brands fa-youtube text-xs"></i>
+                      </a>
+                      <button onclick="deleteChapter(${idx}, ${cIdx})" class="p-1 text-slate-400 hover:text-rose-600 transition cursor-pointer"><i class="fa-solid fa-xmark text-xs"></i></button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <!-- Add Chapter Input -->
+              <div class="flex items-center gap-1.5 pt-1">
+                <input id="new-ch-input-${idx}" type="text" placeholder="Add chapter/topic..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 focus:outline-none focus:border-indigo-600" />
+                <button onclick="addChapter(${idx})" class="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus"></i></button>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Confidence: <strong>${confMap[conf]}</strong></span>
+              <div class="flex items-center gap-1">
+                ${[1,2,3,4,5].map(l => `
+                  <button type="button" onclick="updateSubjectConfidence(${idx}, ${l})" class="w-6 h-6 rounded-md text-[11px] font-bold transition cursor-pointer ${conf === l ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'}">${l}</button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMetricsAndEngineOnly() {
+      const stu = getActiveStudent();
+      const diag = computeDiagnostics(stu);
+
+      document.getElementById("kpi-marks-avg").textContent = diag.marksAvg !== null ? `${diag.marksAvg.toFixed(1)}%` : "—";
+      document.getElementById("kpi-marks-sub").textContent = diag.marksAvg !== null ? `${stu.marks.length} test(s) logged` : "No tests yet";
+      document.getElementById("kpi-syllabus-avg").textContent = `${diag.avgSyl.toFixed(0)}%`;
+      document.getElementById("kpi-homework-count").textContent = diag.pendingHw;
+      document.getElementById("kpi-readiness-score").textContent = `${diag.readiness}/100`;
+      document.getElementById("kpi-pace-status").textContent = diag.daysLeft > 0 ? `Pace: ${diag.requiredPace.toFixed(1)}% / day` : "Exam Day";
+
+      const badge = document.getElementById("standing-badge");
+      badge.textContent = diag.standing.label;
+      badge.className = `px-3 py-1.5 rounded-xl text-xs font-extrabold border ${diag.standing.badgeClass}`;
+
+      document.getElementById("standing-archetype").textContent = diag.standing.archetype;
+      document.getElementById("standing-headline").textContent = diag.standing.headline;
+      document.getElementById("standing-explanation").textContent = diag.standing.explanation;
+
+      document.getElementById("meter-syl-val").textContent = `${diag.avgSyl.toFixed(0)}%`;
+      document.getElementById("meter-syl-bar").style.width = `${Math.min(100, diag.avgSyl)}%`;
+      document.getElementById("meter-perf-val").textContent = diag.weightedMarks !== null ? `${diag.weightedMarks.toFixed(1)}%` : "No marks";
+      document.getElementById("meter-perf-bar").style.width = `${Math.max(0, Math.min(100, diag.weightedMarks !== null ? diag.weightedMarks : diag.confPct))}%`;
+
+      document.getElementById("recommendation-list").innerHTML = `
+        <div class="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 flex items-start gap-3">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-bold uppercase shrink-0">Focus</span>
+          <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300">You have <strong>${diag.pendingHw} pending item(s)</strong> in your Subject Folders and a daily goal of <strong>${stu.studyHours || 5} hours</strong>.</p>
+        </div>
+      `;
+    }
+
+    function renderMarksLedger() {
+      const stu = getActiveStudent();
+      const filter = document.getElementById("filter-subject").value;
+      const filtered = [...stu.marks].filter(m => filter === "ALL" || m.subject === filter).sort((a,b) => a.date.localeCompare(b.date));
+
+      document.getElementById("ledger-summary-line").textContent = filtered.length ? `Showing ${filtered.length} test entry(ies)` : "No test marks logged yet.";
+      renderTrendChart(filtered);
+
+      const tbody = document.getElementById("marks-table-body");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 text-sm">No test marks found. Add one above!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = [...filtered].reverse().map(m => {
+        const pct = (m.obtained / m.max) * 100;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <td class="p-3 font-mono text-xs text-slate-600 dark:text-slate-400">${formatShortDate(m.date)}</td>
+            <td class="p-3 font-semibold text-slate-900 dark:text-white">${m.subject}</td>
+            <td class="p-3 text-slate-700 dark:text-slate-300">${m.title}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs">${m.type}</span></td>
+            <td class="p-3 font-mono font-semibold text-slate-900 dark:text-white">${m.obtained} / ${m.max}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold border bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800">${pct.toFixed(1)}%</span></td>
+            <td class="p-3 font-mono text-xs text-slate-600 dark:text-slate-400">${m.coveragePct}%</td>
+            <td class="p-3 text-right">
+              <button onclick="startEditMark('${m.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button onclick="deleteMark('${m.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderTrendChart(items) {
+      const svg = document.getElementById("marks-trend-svg");
+      const badge = document.getElementById("chart-avg-badge");
+      if (!items.length) {
+        badge.textContent = "Avg: --";
+        svg.innerHTML = `<text x="350" y="68" text-anchor="middle" font-size="12" fill="#94a3b8">Log test marks to view score trend</text>`;
+        return;
+      }
+      const avg = items.reduce((a,b) => a + (b.obtained/b.max)*100, 0) / items.length;
+      badge.textContent = `Avg: ${avg.toFixed(1)}%`;
+      
+      const width = 700, height = 130, padL = 38, padR = 20, padT = 16, padB = 24;
+      const plotW = width - padL - padR, plotH = height - padT - padB;
+      const coords = items.map((m, i) => {
+        const pct = (m.obtained / m.max) * 100;
+        const x = items.length === 1 ? padL + plotW/2 : padL + (i/(items.length-1))*plotW;
+        const y = padT + plotH - (pct/100)*plotH;
+        return { x, y, pct };
+      });
+      const pts = coords.map(c => `${c.x},${c.y}`).join(" ");
+      const gridColor = appState.darkMode ? "#334155" : "#e2e8f0";
+      const textColor = appState.darkMode ? "#94a3b8" : "#64748b";
+
+      svg.innerHTML = `
+        ${[0, 50, 100].map(v => {
+          const y = padT + plotH - (v/100)*plotH;
+          return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="${gridColor}" stroke-dasharray="3 3"/><text x="${padL-6}" y="${y+4}" font-size="10" fill="${textColor}">${v}%</text>`;
+        }).join("")}
+        ${items.length > 1 ? `<polyline points="${pts}" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
+        ${coords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#6366f1" stroke="${appState.darkMode ? '#0f172a' : '#fff'}" stroke-width="2"/>`).join("")}
+      `;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("mark-date").value = new Date().toISOString().split("T")[0];
+      renderAll();
+    });
+  </script>
+</body>
+</html>
